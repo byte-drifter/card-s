@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FFT Card Room — 29 &amp; Spectrum</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-badge">FFT</span>
+        <span class="brand-text">Card Room</span>
+        <span id="modePill" class="pill pill-mode">29</span>
+      </div>
+      <div class="topbar-right">
+        <div class="deck-picker-wrap">
+          <button type="button" class="icon-btn" data-ui="deckMenu" title="Card back design">🂠</button>
+          <div id="deckPickerMenu" class="popover hidden"></div>
+        </div>
+        <button type="button" class="icon-btn" data-ui="rules" title="Rules">?</button>
+        <button type="button" id="muteBtn" class="icon-btn" data-ui="mute" title="Sound effects">🔊</button>
+        <button type="button" id="themeToggleBtn" class="icon-btn" data-ui="theme" title="Day / night">☀️</button>
+        <button type="button" class="icon-btn" data-ui="sidebar" title="Chat and scores">💬<span id="unreadBadge" class="unread-badge hidden">0</span></button>
+      </div>
+    </header>
+
+    <div class="preview-banner">Preview mode: bots only. Open inside a Free4Talk room to play with friends.</div>
+    <div id="toastStack" class="toast-stack"></div>
+    <div id="notice" class="notice">Connecting to Free4Talk…</div>
+
+    <main id="roomView" class="room-view hidden">
+      <div class="room-stage">
+        <section id="lobbyStage" class="lobby-stage hidden">
+          <div class="lobby-top">
+            <p class="muted">Sit opposite your partner, or fill empty seats with bots.</p>
+            <div class="lobby-actions">
+              <button type="button" id="fillBotsBtn" class="btn btn-outline" data-send='{"type":"fill_bots"}'>🤖 Fill Bots</button>
+              <button type="button" id="startGameBtn" class="btn btn-primary" data-send='{"type":"start_game"}'>Start Game</button>
+            </div>
+          </div>
+          <div class="lobby-layout">
+            <!-- Visual 4-Seat Table -->
+            <div class="lobby-table-wrap">
+              <div class="felt-oval lobby-oval">
+                <div class="table-center-badge">
+                  <div class="ccw-ring" title="Counter-clockwise play">↺</div>
+                  <div id="lobbyModeBadge" class="badge-title">29</div>
+                  <div id="lobbyModeSub" class="badge-sub">Teams: 1&amp;3 vs 2&amp;4</div>
+                </div>
+                <div id="lobbySeats" class="lobby-seats"></div>
+              </div>
+              <div id="spectatorBar" class="spectator-bar hidden"></div>
+            </div>
+
+            <!-- Room Settings Card -->
+            <aside class="lobby-settings panel">
+              <h3>Table Rules</h3>
+              <div class="field">
+                <span>Game Mode</span>
+                <div class="segmented" id="lobbyModeToggle">
+                  <button type="button" class="seg-btn" data-lobby-mode="29">29</button>
+                  <button type="button" class="seg-btn" data-lobby-mode="spectrum">Spectrum</button>
+                </div>
+              </div>
+
+              <div id="settings29" class="settings-group">
+                <label class="field">
+                  <span>Match Target (Game Pts)</span>
+                  <select id="opt29Target">
+                    <option value="4">Quick (First to ±4)</option>
+                    <option value="6" selected>Classic (First to ±6)</option>
+                    <option value="8">Marathon (First to ±8)</option>
+                  </select>
+                </label>
+                <label class="switch-row">
+                  <span>Last Trick Bonus (+1 → 29)</span>
+                  <input type="checkbox" id="opt29LastTrick" checked />
+                </label>
+                <label class="switch-row">
+                  <span>Double / Redouble Stakes</span>
+                  <input type="checkbox" id="opt29AllowDouble" checked />
+                </label>
+              </div>
+
+              <div id="settingsSpectrum" class="settings-group hidden">
+                <label class="field">
+                  <span>Variant</span>
+                  <select id="optSpecVariant">
+                    <option value="callbreak">Callbreak (Solo 1–13)</option>
+                    <option value="spades">Spades (2v2 Teams + Nil)</option>
+                  </select>
+                </label>
+                <label class="field" id="optSpecRoundsWrap">
+                  <span>Total Rounds</span>
+                  <select id="optSpecRounds">
+                    <option value="3">Quick (3 Rounds)</option>
+                    <option value="5" selected>Classic (5 Rounds)</option>
+                    <option value="7">Extended (7 Rounds)</option>
+                  </select>
+                </label>
+                <label class="field hidden" id="optSpecTargetWrap">
+                  <span>Target Score</span>
+                  <select id="optSpecTarget">
+                    <option value="250" selected>250 Points</option>
+                    <option value="500">500 Points</option>
+                  </select>
+                </label>
+                <label class="switch-row">
+                  <span>Must Play Higher / Beat</span>
+                  <input type="checkbox" id="optSpecMustBeat" checked />
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Bot / Animation Pace</span>
+                <select id="optBotSpeed">
+                  <option value="relaxed">Relaxed (great for voice chat)</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="fast">Fast</option>
+                </select>
+              </label>
+
+              <p id="hostOnlyNote" class="hint-text hidden">Only the room host can change rules or start the game.</p>
+            </aside>
+          </div>
+        </section>
+
+        <section id="gameStage" class="game-stage hidden">
+          <!-- Compact Game HUD bar -->
+          <div class="table-hud">
+            <div id="hudScores" class="hud-scores"></div>
+            <div id="hudStatus" class="hud-status">Waiting...</div>
+            <div class="hud-tools">
+              <button type="button" class="pill-btn" data-ui="reactMenu" title="Quick reactions">😊</button>
+              <button id="togglePtsBtn" data-ui="pts" class="pill-btn hidden" type="button" title="Show point values on J/9/A/10 cards">Pts Hint</button>
+              <button id="lastTrickBtn" data-ui="lastTrick" class="pill-btn" type="button" title="Peek at the previous trick">Last Trick</button>
+              <button id="hostLobbyBtn" data-ui="lobby" class="pill-btn hidden" type="button" title="Return everyone to lobby">Lobby</button>
+            </div>
+          </div>
+
+          <!-- Each part of the table has its own grid cell, so nothing can cover anything else -->
+          <div class="table-arena">
+            <div class="felt-oval game-oval" id="gameOval">
+              <div id="selfBadge" class="self-badge"></div>
+              <div id="seatTop" class="table-seat seat-top"></div>
+              <div id="trumpSlot" class="trump-slot hidden"></div>
+              <div id="seatLeft" class="table-seat seat-left"></div>
+              <div class="table-center">
+                <div class="trick-area"><div id="trickCards" class="trick-cards"></div></div>
+                <div id="actionDock" class="action-dock hidden"></div>
+              </div>
+              <div id="seatRight" class="table-seat seat-right"></div>
+              <div id="seatBottom" class="table-seat seat-bottom"></div>
+            </div>
+          </div>
+
+          <div class="self-dock"><div id="myHandArea" class="my-hand-area"></div></div>
+
+          <div id="quickReactBar" class="quick-react-bar hidden"></div>
+          <div id="roundOverlay" class="round-overlay hidden"></div>
+          <div id="lastTrickModal" class="last-trick-popover hidden"></div>
+          <div id="emoteLayer" class="emote-layer"></div>
+        </section>
+      </div>
+
+      <aside id="roomSidebar" class="room-sidebar">
+        <div class="sidebar-tabs">
+          <button type="button" class="sb-tab active" data-sb-tab="chat">Chat</button>
+          <button type="button" class="sb-tab" data-sb-tab="scores">Scores</button>
+          <button type="button" class="sb-tab" data-sb-tab="room">Room</button>
+        </div>
+        <div id="sbPanel-chat" class="sb-panel">
+          <div id="chatMessages" class="chat-messages"></div>
+          <form id="chatForm" class="chat-input-row">
+            <input id="chatInput" type="text" maxlength="240" placeholder="Message the table..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-sm">Send</button>
+          </form>
+        </div>
+        <div id="sbPanel-scores" class="sb-panel hidden"><div id="scoreboardContent" class="scoreboard-content"></div></div>
+        <div id="sbPanel-room" class="sb-panel hidden"><div id="roomPanelContent" class="room-panel-content"></div></div>
+      </aside>
+    </main>
+
+    <div id="rulesModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header"><h3>How to Play</h3><button type="button" class="icon-btn" data-ui="closeRules">✕</button></div>
+        <div id="rulesModalBody"></div>
+      </div>
+    </div>
+    <div id="confirmModal" class="modal-backdrop hidden">
+      <div class="modal-card confirm-card">
+        <p id="confirmText"></p>
+        <div class="summary-actions">
+          <button type="button" class="btn btn-primary" data-ui="confirmYes">Yes</button>
+          <button type="button" class="btn btn-outline" data-ui="confirmNo">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="miniView" class="mini-view"></div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
